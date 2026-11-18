@@ -1,4 +1,4 @@
-# Membership Insight Pipeline (Azure SQL + Power BI)
+﻿# Membership Insight Pipeline (Azure SQL + Power BI)
 
 An end-to-end analytics project for a professional membership body: synthetic member, CPD event, survey and website data is generated in Python, loaded into **Azure SQL**, cleaned and modelled in **T-SQL**, reconciled with automated data-quality checks, and reported in **Power BI**.
 
@@ -6,7 +6,7 @@ An end-to-end analytics project for a professional membership body: synthetic me
 
 **Headline findings**
 - Members who attend **no events lapse at 27.8%**, against **17.8%** for those attending three or more.
-- Net Promoter Score is **−43.7**: 57% of survey respondents are detractors.
+- Net Promoter Score is **âˆ’43.7**: 57% of survey respondents are detractors.
 - Satisfaction ranges from **6.8/10 (North East)** to **5.6/10 (Yorkshire and the Humber)**.
 
 ![Lapse risk page](docs/pbi_lapse_risk.png)
@@ -36,7 +36,7 @@ flowchart LR
 | `clean` | Typed, de-duplicated, standardised data; problem rows moved to `*_rejected` tables with a reason | Every fix is flagged and counted |
 | `model` | Star schema for reporting: 4 dimensions, 3 facts | No personal data (names, emails) |
 
-**Tech:** Python (pandas, Faker, pyodbc) · Azure SQL Database (free tier) · T-SQL · Power BI Desktop (DAX) · Git/GitHub
+**Tech:** Python (pandas, Faker, pyodbc) Â· Azure SQL Database (free tier) Â· T-SQL Â· Power BI Desktop (DAX) Â· Git/GitHub
 
 ## Data quality
 
@@ -53,7 +53,7 @@ Known problems were deliberately injected into the synthetic data, and the gener
 | Join dates in dd/mm/yyyy | 250 | Converted to DATE |
 | Duplicate attendance rows | 115 | Removed |
 | Attendance for non-existent members | 57 | Rejected to `clean.attendance_rejected` |
-| Survey satisfaction outside 1–10 | 19 | Set to NULL and flagged |
+| Survey satisfaction outside 1â€“10 | 19 | Set to NULL and flagged |
 | Missing satisfaction | 38 | Flagged |
 | Negative session duration | 200 | Set to NULL and flagged |
 | Sessions dated in the future | 120 | Rejected to `clean.web_sessions_rejected` |
@@ -83,12 +83,12 @@ erDiagram
 
 | Table | Grain | Key columns |
 |---|---|---|
-| `dim_member` | One row per member (+ one `Anonymous` row, key −1, for anonymous web visitors) | role, membership_type, status, join_date, tenure_years, is_churned |
+| `dim_member` | One row per member (+ one `Anonymous` row, key âˆ’1, for anonymous web visitors) | role, membership_type, status, join_date, tenure_years, is_churned |
 | `dim_event` | One row per CPD event | topic, format (Online / In-person / Hybrid), cpd_hours, capacity |
 | `dim_region` | One row per UK region | region, nation |
-| `dim_date` | One row per day, 2020–2027 | year, quarter, month, year_month, is_weekend |
-| `fact_attendance` | One row per event registration | attended, feedback_score (1–5), cpd_hours_earned |
-| `fact_survey` | One row per annual survey response | satisfaction (1–10), likely_to_recommend (0–10), nps_group |
+| `dim_date` | One row per day, 2020â€“2027 | year, quarter, month, year_month, is_weekend |
+| `fact_attendance` | One row per event registration | attended, feedback_score (1â€“5), cpd_hours_earned |
+| `fact_survey` | One row per annual survey response | satisfaction (1â€“10), likely_to_recommend (0â€“10), nps_group |
 | `fact_web_session` | One row per website session | device, source, pages_viewed, duration_seconds |
 
 ## Power BI report
@@ -98,7 +98,7 @@ erDiagram
 | **Overview** | Members, churn rate, attendance rate, satisfaction and NPS; members by region; sessions over time |
 | **Lapse risk** | Churn by event engagement, role and region |
 | **CPD engagement** | Registrations and feedback by topic; attendance rate by format; attendance trend |
-| **Satisfaction** | NPS breakdown; satisfaction heatmap by region × role |
+| **Satisfaction** | NPS breakdown; satisfaction heatmap by region Ã— role |
 
 ![Overview](docs/pbi_overview.png)
 ![CPD engagement](docs/pbi_cpd.png)
@@ -106,15 +106,29 @@ erDiagram
 
 Key DAX measures: `Churn Rate %`, `Attendance Rate %`, `NPS`, `Avg Satisfaction`, `CPD Hours`, plus calculated columns `Events Attended` and `Engagement Band` on `dim_member`.
 
+## Tableau Prep Builder flow
+
+`membership_prep_flow.tfl` repeats the cleaning stage in Tableau Prep Builder, as a visual alternative to the T-SQL scripts.
+
+- **Members:** trims and groups inconsistent region names (e.g. `NW`, `london `) into 12 standard regions, replaces missing regions with `Unknown`, trims and lower-cases emails, converts two date formats into one `join_date` field, and removes 50 duplicate rows with an Aggregate step.
+- **Attendance:** removes 115 duplicate rows.
+- **Joins:** attendance to members (inner join, which excludes 57 orphan records), then to events.
+- **Output:** attended events only, aggregated to one row per member (`events_attended`, `cpd_hours`, `region`) in `data/member_cpd_summary.csv`.
+
+Row counts were checked against `data/dq_injected.json`: 5,000 members and 11,406 attendance records after cleaning.
+
+![Tableau Prep flow](docs/prep_flow.png)
+
+![Flow output](docs/prep_output.png)
 ## Findings and recommendations
 
 *The data is synthetic, so these show the method rather than real-world conclusions.*
 
-1. **Event engagement is the strongest signal of lapse risk.** Members with no event attendance lapse at 27.8% vs 17.8% for 3+ events, a 1.6× difference. Newer members have had less time to lapse, so the true gap is likely larger.
+1. **Event engagement is the strongest signal of lapse risk.** Members with no event attendance lapse at 27.8% vs 17.8% for 3+ events, a 1.6Ã— difference. Newer members have had less time to lapse, so the true gap is likely larger.
    **Recommendation:** target members with zero attendance in their first year with a personalised CPD offer before their first renewal.
 2. **Popularity and quality don't match across CPD topics.** Leadership draws the most registrations (3,255), but Research skills is rated highest (4.5/5) with only 474 registrations. Paediatric imaging is rated lowest (3.4/5).
-   **Recommendation:** promote highly rated, under-attended topics, and review content for the lowest-rated ones. Delivery format makes little difference to attendance (72–75%), so online delivery can be expanded without hurting turnout.
-3. **Advocacy is weak and varies by region.** NPS is −43.7, and satisfaction is lowest in Yorkshire and the Humber, the West Midlands and the South West (5.6–5.7).
+   **Recommendation:** promote highly rated, under-attended topics, and review content for the lowest-rated ones. Delivery format makes little difference to attendance (72â€“75%), so online delivery can be expanded without hurting turnout.
+3. **Advocacy is weak and varies by region.** NPS is âˆ’43.7, and satisfaction is lowest in Yorkshire and the Humber, the West Midlands and the South West (5.6â€“5.7).
    **Recommendation:** follow up with detractors in the lowest-scoring regions, and track NPS quarterly against these baselines.
 
 ## How to run it
@@ -149,7 +163,7 @@ docs/            screenshots used in this README
 powerbi/         Power BI report (.pbix)
 sql/             10_clean.sql, 20_model.sql, 30_reconcile.sql
 src/generate/    generate_data.py: synthetic data with injected DQ issues
-src/load/        load_raw.py (CSV → raw), run_sql.py (runs the SQL pipeline)
+src/load/        load_raw.py (CSV â†’ raw), run_sql.py (runs the SQL pipeline)
 .env.example     connection settings template (real .env is git-ignored)
 ```
 
@@ -160,4 +174,5 @@ src/load/        load_raw.py (CSV → raw), run_sql.py (runs the SQL pipeline)
 
 ---
 
-**Author:** Lamin Touray · [GitHub](https://github.com/Laminf2ray) · [Medium](https://medium.com/@laminf2ray)
+**Author:** Lamin Touray Â· [GitHub](https://github.com/Laminf2ray) Â· [Medium](https://medium.com/@laminf2ray)
+
