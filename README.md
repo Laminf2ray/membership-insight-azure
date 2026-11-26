@@ -120,6 +120,11 @@ Row counts were checked against `data/dq_injected.json`: 5,000 members and 11,40
 ![Tableau Prep flow](docs/prep_flow.png)
 
 ![Flow output](docs/prep_output.png)
+## Tableau dashboard
+
+`membership_dashboard.twbx` is built on the Tableau Prep output (`data/member_cpd_summary.csv`). It has KPI tiles, average CPD hours per member by region, the distribution of events attended, and a region filter that updates every view.
+
+![Tableau dashboard](docs/tableau_dashboard.png)
 ## Findings and recommendations
 
 *The data is synthetic, so these show the method rather than real-world conclusions.*
